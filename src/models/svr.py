@@ -1,6 +1,35 @@
-from sklearn.metrics import mean_absolute_error, root_mean_squared_error
+import numpy as np
 from sklearn.model_selection import GridSearchCV, GroupKFold
 from sklearn.pipeline import make_pipeline
-from sklearn.preprocessing import StandardScaler
 from sklearn.svm import SVR
 
+from src.preprocessing import build_preprocessor
+
+
+def build_svr_model(**options):
+    # SVR
+    return make_pipeline(build_preprocessor(**options), SVR())
+
+def tune_svr(X, y, moteurs, grille, n_fold=5, pas=1):
+    # Test en grille les different parametre, et trouvel la meilleure combianaison. 
+    # Appeller une fois par type de noyau
+    sous = np.arange(len(X)) % pas == 0
+    X, y, moteurs = X[sous], np.asarray(y)[sous], np.asarray(moteurs)[sous]
+    
+    gs = GridSearchCV(build_svr_model(), grille, cv=GroupKFold(n_splits=n_fold), scoring="neg_root_mean_squared_error", n_jobs=-1)
+    # n_jobs c'est pour accelerer le calcul (nb de processeur -> -1 = all)
+    # Exemple :
+    # GridSearchCV croise 18 parametres : 3 C × 3 gamma × 2 epsilon
+    # on coupe les 100 moteurs du train en 5 paquets de 20
+    
+    gs.fit(X, y, groups=moteurs)
+    # 90 entraînements (18 réglages × 5 plis), en notant la RMSE de validation de chacun et choisit meilleur reglage
+
+    meilleurs = {k.replace("svr__", ""): v for k, v in gs.best_params_.items()}
+    print(f"{meilleurs}  RMSE validation = {-gs.best_score_:.2f}")
+
+    return meilleurs, gs
+
+
+
+    

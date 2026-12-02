@@ -6,8 +6,8 @@
 #   cycle actuel = 50, le RUL a predire = 150
 
 from pathlib import Path
-import pandas as pd # pandas plus pratique pour accéder aux colonnes par leur nom et regrouper les lignes par moteur
 
+import pandas as pd  # pandas plus pratique pour accéder aux colonnes par leur nom et regrouper les lignes par moteur
 
 # Chemin depuis src/data.py vers data/raw/FD001/
 DATA_DIR = (

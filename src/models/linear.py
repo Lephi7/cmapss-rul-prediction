@@ -8,6 +8,6 @@ def build_linear_model(**options):
     # Regression lineaire
     return make_pipeline(build_preprocessor(**options), LinearRegression())
 
-def build_ridge_model(alpha=1.0):
-    # Régression linéaire régularisée, minimise erreur au carre et penalite sur taille des poids
-    return make_pipeline(build_preprocessor(), Ridge(alpha=alpha)) # alpha = poids de la penalite
+def build_ridge_model(alpha=1.0, **options):
+    # régression linéaire avec pénalité L2 sur les poids
+    return make_pipeline(build_preprocessor(**options), Ridge(alpha=alpha))

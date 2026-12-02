@@ -25,14 +25,15 @@ python -m pip install -r requirements.txt
 
 1. load data
 2. pretraitement -> standardiser (retirer capteurs constant)
-3. Regression lineaire
     3.1 Reference
     3.2 Plafonne a 125
     3.3 MinMax
     3.4 KBest
     3.5 ACP 95%
     3.6 ACP 95% + Blanchissement
-    3.7 Ridge
+
+3. Regression lineaire + Ridge sur data
+
 4. Régression à vecteurs de soutien (SVR) avec noyau
     4.1 SVR a noyau RBF
         4.1.1 Reference
@@ -50,3 +51,8 @@ python -m pip install -r requirements.txt
         4.4.1 Reference
         4.4.2 ACP 95%
         4.4.3 ACP 95% blanchissement
+
+
+
+## Discusion :
+lisser les capteurs avec une moyenne mobile sur quelques cycles, parce qu'ils sont bruités ?
