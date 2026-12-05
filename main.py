@@ -1,7 +1,7 @@
 import matplotlib.pyplot as plt  # noqa: I001
 import pandas as pd
- 
-from config import ENREGISTRER, GRAPH, GRILLES_SVR, GRILLE_MEILLEUR_SVR_FINE, MODELES, PLAFOND, RUN, VARIANTES
+
+from config import DATASET, ENREGISTRER, GRAPH, GRILLES_SVR, GRILLE_MEILLEUR_SVR_FINE, MODELES, PLAFOND, RUN, VARIANTES
 from src.data import load_data, prepare_RUL
 from src.experiences import tester_variantes
 from src.models.svr import tune_svr
@@ -14,8 +14,11 @@ pd.set_option("display.max_columns", None)
 
 def main():
     # data -> train : 100 moteurs, test : 100 moteurs 
-    train, test = load_data() # mesures train / test
-    y_train, y_test = prepare_RUL(train) # RUL à apprendre / vraies RUL du test
+    #train, test = load_data() # mesures train / test
+    #y_train, y_test = prepare_RUL(train) # RUL à apprendre / vraies RUL du test
+    print(f"\n=== Dataset utilisé : {DATASET} ===")
+    train, test = load_data(DATASET)
+    y_train, y_test = prepare_RUL(train, DATASET)
 
     # on garde tout sauf les id et les cycles pour entrainer le modele
     features = [c for c in train.columns if c not in ("engine_id", "cycle")]

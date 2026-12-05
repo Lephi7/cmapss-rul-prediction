@@ -5,14 +5,16 @@
 #   Par exemple si un moteur tombe en panne au cycle 200:
 #   cycle actuel = 50, le RUL a predire = 150
 
+# Chargement des données NASA C-MAPSS
+# Compatible avec FD001, FD002, FD003 et FD004
+
 from pathlib import Path
+import pandas as pd
 
-import pandas as pd  # pandas plus pratique pour accéder aux colonnes par leur nom et regrouper les lignes par moteur
-
-# Chemin depuis src/data.py vers data/raw/FD001/
+# Dossier contenant les quatre datasets
 DATA_DIR = (
-    Path(__file__).resolve().parent.parent  # va chercher le path du folder du haut
-    / "data" / "raw" / "FD001"
+    Path(__file__).resolve().parent.parent
+    / "data" / "raw"
 )
 
 # Noms des 26 colonnes des fichiers NASA
@@ -23,18 +25,22 @@ COLUMNS = (
 )
 
 
-def load_data():
-    # Charger les mesures d'entraînement et de test
+def load_data(dataset="FD001"):
+
+    dataset_dir = DATA_DIR / dataset
+
+    # Charger les données d'entraînement
     train = pd.read_csv(
-        DATA_DIR / "train_FD001.txt",
-        sep=r"\s+",                         # permet de lire les valeurs séparées par plusieurs espaces
+        dataset_dir / f"train_{dataset}.txt",
+        sep=r"\s+",
         header=None,
         names=COLUMNS
     )
 
+    # Charger les données de test
     test = pd.read_csv(
-        DATA_DIR / "test_FD001.txt",
-        sep=r"\s+",                         # permet de lire les valeurs séparées par plusieurs espaces
+        dataset_dir / f"test_{dataset}.txt",
+        sep=r"\s+",
         header=None,
         names=COLUMNS
     )
@@ -42,25 +48,28 @@ def load_data():
     return train, test
 
 
-def prepare_RUL(train):
-    # Calculer les RUL d'entraînement et charger celles du test
-    # Dernier cycle de chaque moteur, repeter sur chaque ligne (pour faire Last - actuel)
+def prepare_RUL(train, dataset="FD001"):
+
+    dataset_dir = DATA_DIR / dataset
+
+    # Dernier cycle de fonctionnement de chaque moteur
     last_cycle = (
-        train.groupby("engine_id")["cycle"].transform("max") # groupby(...).transform("max") conserve une valeur max par ligne de #moteur pour effectuer la soustraction
+        train.groupby("engine_id")["cycle"]
+        .transform("max")
     )
 
-    # Une cible pour chaque ligne d'entraînement
+    # Calcul de la RUL pour chaque cycle d'entraînement
     y_train = (last_cycle - train["cycle"]).rename("RUL")
 
-    # Une cible par moteur de test
+    # Chargement des véritables RUL des moteurs de test
     y_test = pd.read_csv(
-        DATA_DIR / "RUL_FD001.txt",
-        sep=r"\s+",             
+        dataset_dir / f"RUL_{dataset}.txt",
+        sep=r"\s+",
         header=None,
         names=["RUL"]
     )
 
-    # Dans le fichier NASA, les RUL suivent les moteurs 1, 2, 3...
+    # Association des RUL aux identifiants des moteurs
     y_test.index = pd.Index(
         range(1, len(y_test) + 1),
         name="engine_id"

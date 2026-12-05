@@ -1,0 +1,4 @@
+﻿Configuration,RMSE CV,RMSE test,MAE test,RMSE plafonnée,RMSE critique
+FD001 — ACP 95 %,18.47,18.48,13.15,17.67,15.14
+FD002 — sans normalisation par condition,22.57,33.18,24.83,21.88,24.16
+FD002 — avec normalisation par condition,19.591781,28.68,20.34,17.39,14.15

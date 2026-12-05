@@ -3,13 +3,17 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
- 
+from config import DATASET
+
 CAPTEUR = "sensor_2"
 MOTEURS = (1, 2, 3)
-FIG_DIR = Path(__file__).resolve().parents[1] / "results" / "figures"
-DESTINATION_EXEMPLE = FIG_DIR / "visualisation_FD001.png"
-DESTINATION_LINEAR = FIG_DIR / "resultats_regression_lineaire.png"
-DESTINATION_PRED_RL = FIG_DIR / "predictions_regression_lineaire.png"
+
+FIG_DIR = (
+    Path(__file__).resolve().parents[1]
+    / "results" / "figures" / DATASET
+)
+DESTINATION_EXEMPLE = FIG_DIR / f"visualisation_{DATASET}.png"
+DESTINATION_LINEAR = FIG_DIR / f"resultats_{DATASET}.png"
  
 def plot_moteurs(train, test, *, enregistrer=False):
     fig = plt.figure(figsize=(12, 7.5), facecolor="white")
@@ -25,7 +29,7 @@ def plot_moteurs(train, test, *, enregistrer=False):
         fontsize=22, fontweight="bold", color="#18243a",
     )
     fig.text(
-        0.08, 0.903, "NASA C-MAPSS FD001 · Données simulées",
+        0.08, 0.903, f"NASA C-MAPSS {DATASET} · Données simulées",
         fontsize=11, color="#4b5e72",
     )
  
@@ -83,7 +87,7 @@ def plot_resultats(tableau, titre="Régression linéaire", *, enregistrer=False)
         fontsize=18, fontweight="bold", color="#18243a",
     )
     fig.text(
-        0.08, 0.87, "NASA C-MAPSS FD001 · Erreur sur les 100 moteurs de test (en cycles)",
+        0.08, 0.87, f"NASA C-MAPSS {DATASET} · Erreur sur les moteurs de test (en cycles)",
         fontsize=11, color="#4b5e72",
     )
  
@@ -127,7 +131,7 @@ def plot_predictions(y_vrai, y_pred, titre="Régression linéaire", *, enregistr
     fig.subplots_adjust(left=0.07, right=0.97, top=0.80, bottom=0.11, wspace=0.22)
     fig.text(0.07, 0.92, f"{titre} · RUL prédite vs réelle",
              fontsize=18, fontweight="bold", color="#18243a")
-    fig.text(0.07, 0.87, "NASA C-MAPSS FD001 · 100 moteurs de test (en cycles)",
+    fig.text(0.07, 0.87, f"NASA C-MAPSS {DATASET} · {len(y_vrai)} moteurs de test (en cycles)",
              fontsize=11, color="#4b5e72")
  
     # gauche : nuage prédit vs vrai
@@ -154,8 +158,15 @@ def plot_predictions(y_vrai, y_pred, titre="Régression linéaire", *, enregistr
  
     if enregistrer:
         FIG_DIR.mkdir(parents=True, exist_ok=True)
-        fig.savefig(DESTINATION_PRED_RL, dpi=160)
-        print(f"Graphique enregistré dans {DESTINATION_PRED_RL}")
+
+        famille = titre.split(":")[0].strip().lower()
+        famille = famille.replace(" ", "_").replace("é", "e")
+
+        destination = FIG_DIR / f"predictions_{famille}.png"
+
+        fig.savefig(destination, dpi=160)
+        print(f"Graphique enregistré dans {destination}")
+
     return fig
  
 def plot_recherche(gs, titre="SVR RBF", *, enregistrer=False):
@@ -175,7 +186,7 @@ def plot_recherche(gs, titre="SVR RBF", *, enregistrer=False):
     fig.subplots_adjust(left=0.08, right=0.97, top=0.76, bottom=0.14, wspace=0.12)
     fig.text(0.08, 0.92, f"{titre} · recherche des hyperparamètres",
              fontsize=18, fontweight="bold", color="#18243a")
-    fig.text(0.08, 0.86, f"NASA C-MAPSS FD001 · RMSE de validation (GroupKFold par moteur), "
+    fig.text(0.08, 0.86, f"NASA C-MAPSS {DATASET} · RMSE de validation (GroupKFold par moteur), "
                          f"{len(essais)} combinaisons",
              fontsize=11, color="#4b5e72")
  
