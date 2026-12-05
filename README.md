@@ -15,11 +15,23 @@ python -m pip install -r requirements.txt
 
 ## main.py
 
-![alt text](results/figures/visualisation_FD001.png)
-
 ![alt text](results/figures/resultats_regression_lineaire.png)
 
 ![alt text](results/figures/predictions_regression_lineaire.png)
+
+![alt text](results/figures/recherche_svr_linéaire.png)
+
+![alt text](results/figures/recherche_svr_poly.png)
+
+![alt text](results/figures/recherche_svr_rbf.png.png)
+
+![alt text](results/figures/recherche_svr_sigmoïde.png)
+
+![alt text](results/figures/recherche_svr_rbf_(fine).png)
+
+
+![alt text](results/figures/visualisation_FD001.png)
+
 
 ## Regression lineaire
 
@@ -55,4 +67,7 @@ python -m pip install -r requirements.txt
 
 
 ## Discusion :
-lisser les capteurs avec une moyenne mobile sur quelques cycles, parce qu'ils sont bruités ?
+- lisser les capteurs avec une moyenne mobile sur quelques cycles, parce qu'ils sont bruités ?
+- analyse stat ?
+- MLP = reseau neurone decomment les truc dans config pour plug and play si local
+- Faire TD002 ? Juste un dataset plus difficile
