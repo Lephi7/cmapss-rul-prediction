@@ -13,4 +13,4 @@ joblib
 PyYAML
 
 # Réseaux de neurones avec PyTorch
-torch
+# torch

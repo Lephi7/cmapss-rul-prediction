@@ -1,3 +1,6 @@
+import numpy as np
+
+from config import PLAFOND
 from src.evaluation import evaluate
 from src.preprocessing import clip_rul
 from src.validation import valider
@@ -19,8 +22,21 @@ def tester_variantes(nom_modele, construire, params, variantes, train, features,
         # Predire
         y_pred = model.predict(test_last[features])
         rmse, mae = evaluate(y_test, y_pred, f"{nom_modele} | {nom_variante}")
-        resultats.append({"Model": nom_modele, "Variante": nom_variante,
-                          "RSME_CV": rmse_cv, "RMSE": rmse, "MAE": mae,
+
+        # RMSE contre la RUL de test plafonnee (comparable a la litterature)
+        y_pred = np.asarray(y_pred).ravel()
+        y_vrai = np.asarray(y_test).ravel()      
+        y_cap = np.minimum(y_vrai, PLAFOND)
+        rmse_cap = np.sqrt(np.mean((y_cap - y_pred) ** 2))
+
+        # RMSE zone critique : moteurs a moins de 50 cycles de la panne (securite/ critique)
+        critique = y_vrai < 50  # check l'erreur pour les donnees de test avec moins de 50 cycles restant
+        
+        rmse_crit = np.sqrt(np.mean((y_vrai[critique] - y_pred[critique]) ** 2))
+
+        resultats.append({"Modèle": nom_modele, "Variante": nom_variante,
+                          "RMSE CV": rmse_cv, "RMSE": rmse, "MAE": mae,
+                          "RMSE plafonnée": rmse_cap, "RMSE critique": rmse_crit,
                           "y_pred": y_pred})
 
     return resultats

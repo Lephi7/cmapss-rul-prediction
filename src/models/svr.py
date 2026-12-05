@@ -6,9 +6,11 @@ from sklearn.svm import SVR
 from src.preprocessing import build_preprocessor
 
 
-def build_svr_model(**options):
-    # SVR
-    return make_pipeline(build_preprocessor(**options), SVR())
+def build_svr_model(kernel="rbf", C=10, gamma="scale", epsilon=10, degree=3, coef0=0.0, **options):
+    # paramètres du SVR nommés ; options (scaler, k, pca, whiten) -> prétraitement
+    return make_pipeline(build_preprocessor(**options),
+                         SVR(kernel=kernel, C=C, gamma=gamma, epsilon=epsilon,
+                             degree=degree, coef0=coef0))
 
 def tune_svr(X, y, moteurs, grille, n_fold=5, pas=1):
     # Test en grille les different parametre, et trouvel la meilleure combianaison. 

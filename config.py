@@ -1,4 +1,6 @@
-"""Configuration du projet RUL C-MAPSS FD001.
+"""
+Ai coded, mais genre j'avais regrouper les parametres j'avais faite dans main ici.
+Configuration du projet RUL C-MAPSS FD001.
  
 Tout ce qu'on change souvent est ici : quoi lancer, quels graphiques, quelles variantes,
 quels modèles et leurs hyperparamètres. main.py ne contient que la logique.
@@ -22,9 +24,10 @@ PAS_VALIDATION = 4   # on garde 1 cycle sur PAS_VALIDATION pour la validation (v
 RUN = {
     "Régression linéaire": True,
     "Ridge":               True,
-    "Recherche SVR":       True ,   # recherche en grille des hyperparamètres du SVR (lent)
+    "Recherche SVR":       False ,   # recherche en grille des hyperparamètres du SVR (lent)
+    "Recherche fine SVR":  False,
     "SVR":                 True,    # SVR avec les meilleurs paramètres (MODELES plus bas)
-    "MLP":                 True,
+    "MLP":                 False,
 }
  
 # Graphiques à afficher / enregistrer
@@ -56,7 +59,7 @@ VARIANTES = [
 MODELES = [
     ("Régression linéaire", build_linear_model, {}),
     ("Ridge",               build_ridge_model,  {"alpha": 10.0}),
-    ("SVR",                 build_svr_model,    {"kernel": "rbf", "C": 10, "gamma": "scale", "epsilon": 10}),
+    ("SVR",                 build_svr_model,    {"kernel": "rbf", "C": 12, "gamma": 0.04, "epsilon": 9}), # modele SVR gagnant plus haut
     #("MLP",                 build_mlp_model,    {"couches": (64, 32), "alpha": 1e-3}),
 ]
  
@@ -65,12 +68,53 @@ MODELES = [
 # Après la recherche, recopier les meilleurs paramètres dans MODELES ci-dessus.
 # ---------------------------------------------------------------------------
 GRILLES_SVR = {
-    "RBF":      {"svr__kernel": ["rbf"], "svr__C": [1, 10, 100],
-                 "svr__gamma": ["scale", 0.01, 0.1], "svr__epsilon": [5, 10]},
-    "Linéaire": {"svr__kernel": ["linear"], "svr__C": [0.1, 1, 10], "svr__epsilon": [5, 10]},
-    "Poly":     {"svr__kernel": ["poly"], "svr__degree": [2, 3], "svr__C": [0.1, 1, 10],
-                 "svr__gamma": ["scale", 0.01], "svr__coef0": [0, 1], "svr__epsilon": [10]},
-    "Sigmoïde": {"svr__kernel": ["sigmoid"], "svr__C": [1, 10, 100],
-                 "svr__gamma": ["scale", 0.01, 0.001], "svr__coef0": [-1, 0, 1], "svr__epsilon": [10]},
+    "RBF":      {
+        "svr__kernel": ["rbf"], 
+        "svr__C": [1, 10, 100],
+        "svr__gamma": ["scale", 0.01, 0.1], 
+        "svr__epsilon": [5, 10]},
+    "Linéaire": {
+        "svr__kernel": ["linear"],
+        "svr__C": [0.1, 1, 10], 
+        "svr__epsilon": [5, 10]},
+    "Poly":     {
+        "svr__kernel": ["poly"], 
+        "svr__degree": [2, 3], 
+        "svr__C": [0.1, 1, 10],
+        "svr__gamma": ["scale", 0.01], 
+        "svr__coef0": [0, 1], 
+        "svr__epsilon": [10]},
+    "Sigmoïde": {
+        "svr__kernel": ["sigmoid"], 
+        "svr__C": [1, 10, 100],
+        "svr__gamma": ["scale", 0.01, 0.001], 
+        "svr__coef0": [-1, 0, 1], 
+        "svr__epsilon": [10]},
+}
+
+# Recherche fine autour du gagnant (RBF C=10, eps=10, gamma=scale)
+GRILLE_MEILLEUR_SVR_FINE = {
+    "svr__kernel":  ["rbf"],
+    "svr__C":       [6, 8, 10, 12, 15, 20],
+    "svr__gamma":   ["scale", 0.02, 0.03, 0.04, 0.05, 0.07],
+    "svr__epsilon": [8, 9, 10, 11, 12, 13],
 }
  
+# Kernel : forme de la frontiere
+# C : Penalite des erreurs, grand C = colle aux donnees (surapprentissage), petit C = plus lisse
+# epsilon : tube de tolerance autours de la prediction, Erreur < ε = ignorée. Grand ε = moins de vecteurs de support, plus rapide, moins précis
+
+# RBF -> exp(-γ‖x−x'‖²)
+    # gamma : portee influence chaque points, grand γ = surapprentissage, trop petit = lisse trop, "scale" = 1 / (n_features × variance)
+
+# Linéaire -> ⟨x, x'⟩
+    # pas de gamma, seulement C et epsilon, equivalent a une regression lineaire robuste (ignore erreurs < ε)
+
+# Poly -> (γ⟨x,x'⟩ + coef0)^degree
+    # degree : ordre du polynome, 2 = quadratique, 3 = cubique, plus haut = plus flexible mais surapprentissage
+    # gamma : echelle du produit scalaire
+    # coef0 : terme constant, 0 = seulement termes de degre exact, 1 = inclut aussi degres inferieurs
+
+# Sigmoïde -> tanh(γ⟨x,x'⟩ + coef0)
+    # gamma : pente du tanh, coef0 : decalage
+    # pas toujours un vrai noyau (pas toujours PSD), donc instable, resultat varie beaucoup selon gamma et coef0

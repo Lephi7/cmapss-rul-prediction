@@ -1,7 +1,7 @@
 import matplotlib.pyplot as plt  # noqa: I001
 import pandas as pd
  
-from config import ENREGISTRER, GRAPH, GRILLES_SVR, MODELES, PLAFOND, RUN, VARIANTES
+from config import ENREGISTRER, GRAPH, GRILLES_SVR, GRILLE_MEILLEUR_SVR_FINE, MODELES, PLAFOND, RUN, VARIANTES
 from src.data import load_data, prepare_RUL
 from src.experiences import tester_variantes
 from src.models.svr import tune_svr
@@ -19,12 +19,6 @@ def main():
 
     # on garde tout sauf les id et les cycles pour entrainer le modele
     features = [c for c in train.columns if c not in ("engine_id", "cycle")]
-
-    # visualise data des 3 premiers moteurs et du sensor2 a titre d'exemple
-    if GRAPH["moteurs"]:
-        plot_moteurs(train, test, enregistrer=ENREGISTRER)
-        plt.show()
-
     
     """
     Dernier cycle de chaque moteur de test, on va predire le dernier cycle cmb de cycle restant on pense 
@@ -38,77 +32,85 @@ def main():
     # données communes à tous les modèles
     donnees = (train, features, y_train, test_last, y_test)
 
+
     # modèles et hyperparamètres définis dans config.py : {nom: (construire, params)}
     modeles = {nom: (construire, params) for nom, construire, params in MODELES}
 
-    # Chaque appel teste un modèle avec toutes les variantes de prétraitement (pour comparaison)
+
+    # Calculs des modeles regression lineaire et ridge (PAS le SVR et MLP ici)
     resultats = []
+    for nom, (construire, params) in modeles.items():
+        if nom != "SVR" and nom != "MLP" and RUN.get(nom):
+            resultats += tester_variantes(nom, construire, params, VARIANTES, *donnees)
 
-    # Chaque appell teste un modele avec toutes les variantes de pretraitement (pour comparaison)
-    if RUN["Régression linéaire"]:
-        construire, params = modeles["Régression linéaire"]
-        resultats += tester_variantes(
-            "Régression linéaire", 
-            construire, 
-            params, 
-            VARIANTES, 
-            *donnees
-        )
 
-    if RUN["Ridge"]:
-        construire, params = modeles["Ridge"]
-        resultats += tester_variantes(
-            "Ridge", 
-            construire, 
-            params, 
-            VARIANTES, 
-            *donnees
-        )
-
-    if RUN["Recherche SVR"]:
-        # recherche en grille, un noyau à la fois (GroupKFold sur le train, jamais le test)
-        y_fit = clip_rul(y_train, PLAFOND)
+    # Recherche du meilleur noyau SVR
+    y_fit = clip_rul(y_train, PLAFOND)
+    recherche = []
+    if RUN.get("Recherche SVR"):
         noyaux = []
         for noyau, grille in GRILLES_SVR.items():
             print(f"\nRecherche SVR {noyau}")
-            meilleurs, recherche = tune_svr(train[features], y_fit, train["engine_id"], grille=grille)
-            noyaux.append({"Noyau": noyau, "RMSE val": -recherche.best_score_, "Paramètres": meilleurs})
-            if GRAPH["recherche_svr"]:
-                plot_recherche(recherche, f"SVR {noyau}", enregistrer=ENREGISTRER)
-                plt.show()
- 
+            meilleurs_i, recherche_i = tune_svr(train[features], y_fit, train["engine_id"], grille=grille)
+            recherche.append(recherche_i)
+            noyaux.append({"Noyau": noyau, "RMSE val": -recherche_i.best_score_, "Paramètres": meilleurs_i})
         tableau_noyaux = pd.DataFrame(noyaux).set_index("Noyau").sort_values("RMSE val")
         print("\nComparaison des noyaux (RMSE de validation) :")
         print(tableau_noyaux.round(2))
-        print("-> recopier les paramètres du meilleur noyau dans MODELES (config.py)")
 
-    
-    
-    if not resultats:
-        return  # aucun modèle lancé
+    # Recherche fine sur le meilleur SVR
+    recherche_fine = None
+    if RUN.get("Recherche fine SVR"):
+        print("\nRecherche fine SVR")
+        meilleurs_fin, recherche_fine = tune_svr(train[features], y_fit, train["engine_id"], grille=GRILLE_MEILLEUR_SVR_FINE)
+        construire, _ = modeles["SVR"]
+        modeles["SVR"] = (construire, meilleurs_fin)
 
-    # Tableaux variantes x modèles
-    tableau = pd.DataFrame(resultats).drop(columns="y_pred")
-    ordre_v = [v[0] for v in VARIANTES]
-    ordre_m = tableau["Modèle"].unique()
-    for mesure in ("RMSE CV", "RMSE", "MAE"):
-        croise = tableau.pivot(index="Variante", columns="Modèle", values=mesure)
-        print(f"\n{mesure}")
-        print(croise.loc[ordre_v, ordre_m].round(2))
+    # SVR avec les paramètres trouvés
+    if RUN.get("SVR"):
+        construire, params = modeles["SVR"]
+        resultats += tester_variantes("SVR", construire, params, VARIANTES, *donnees)
 
-    if GRAPH["resultats"]:
+
+    # Affiche resultats dans terminal
+    if resultats:
+        tableau = pd.DataFrame(resultats).drop(columns="y_pred")
+        ordre_v = [v[0] for v in VARIANTES]
+        ordre_m = tableau["Modèle"].unique()
+        for mesure in ("RMSE CV", "RMSE", "MAE", "RMSE plafonnée", "RMSE critique"):
+            croise = tableau.pivot(index="Variante", columns="Modèle", values=mesure)
+            print(f"\n{mesure}")
+            print(croise.loc[ordre_v, ordre_m].round(2))
+        # Meilleur de chaque famille de méthode (choisi par la CV, pas le test)
+        FAMILLES = {"Linéaire": ["Régression linéaire", "Ridge"], "SVR": ["SVR"], "MLP": ["MLP"]}
+        meilleurs_famille = {}
+        for famille, noms in FAMILLES.items():
+            candidats = [r for r in resultats if r["Modèle"] in noms]
+            if candidats:
+                meilleurs_famille[famille] = min(candidats, key=lambda r: r["RMSE CV"])
+        print("\nMeilleur de chaque famille (validation) :")
+        for famille, r in meilleurs_famille.items():
+            print(f"  {famille:8s} : {r['Modèle']} | {r['Variante']} "
+                  f"-> RMSE = {r['RMSE']:.2f}, MAE = {r['MAE']:.2f}, "
+                  f"RMSE plafonnée = {r['RMSE plafonnée']:.2f}, RMSE critique = {r['RMSE critique']:.2f}")
+
+
+    # Affiche les graphs a la fin
+    if GRAPH["moteurs"]:
+        plot_moteurs(train, test, enregistrer=ENREGISTRER)
+    if GRAPH["resultats"] and resultats:
         tableau.index = tableau["Modèle"] + " | " + tableau["Variante"]
         plot_resultats(tableau[["RMSE", "MAE"]].round(2), "Tous les modèles", enregistrer=ENREGISTRER)
-        plt.show()
-
-    # Meilleure combinaison choisie par la RMSE de validation (pas par le test)
-    meilleur = min(resultats, key=lambda r: r["RMSE CV"])
-    print(f"\nMeilleur (validation) : {meilleur['Modèle']} | {meilleur['Variante']} "
-          f"-> RMSE test = {meilleur['RMSE']:.2f}")
+    if GRAPH["recherche_svr"] and recherche:
+        for noyau, rech in zip(GRILLES_SVR, recherche):
+            plot_recherche(rech, f"SVR {noyau}", enregistrer=ENREGISTRER)
     if GRAPH["predictions"]:
-        plot_predictions(y_test, meilleur["y_pred"], f"{meilleur['Modèle']} | {meilleur['Variante']}",
-                         enregistrer=ENREGISTRER)
-        plt.show()
+        for famille, r in meilleurs_famille.items():
+            plot_predictions(y_test, r["y_pred"], f"{famille} : {r['Modèle']} | {r['Variante']}", enregistrer=ENREGISTRER)
+    if GRAPH["recherche_svr"] and recherche_fine is not None:
+        plot_recherche(recherche_fine, "SVR RBF (fine)", enregistrer=ENREGISTRER)
+
+    plt.show()
 
 
 
