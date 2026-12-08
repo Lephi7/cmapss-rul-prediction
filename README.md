@@ -77,8 +77,11 @@ python -m pip install -r requirements.txt
 Démarche complète, justification des choix et résultats : [doc/rnn_demarche.md](doc/rnn_demarche.md)
 
 ```bash
-python main_rnn.py          # environ 70 min sur un CPU à 2 coeurs pour tout refaire (voir config_rnn.py)
+python main.py              # le RNN est inclus : RUN["RNN"] = True dans config.py (FD001, ~2 min de plus)
+python main_rnn.py          # expérience RNN complète et autonome (~70 min sur un CPU à 2 coeurs, voir config_rnn.py)
 ```
+
+Dans `main.py`, le RNN ajoute ses lignes (« RNN GRU ») aux tableaux de métriques, à la figure « Tous les modèles » et aux graphiques RUL prédite vs réelle (`results/figures/FD001/predictions_rnn.png`). Il utilise les hyperparamètres déjà choisis (`results/rnn/choix_hyperparametres.json`) ; `RUN["Recherche RNN"] = True` refait toute la recherche (lent). PyTorch n'est nécessaire que si le RNN est activé.
 
 Résultat sur les 100 moteurs de test (détails et analyse dans la démarche) :
 

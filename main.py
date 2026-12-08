@@ -203,6 +203,27 @@ def executer_dataset(
             )
 
     # ======================================
+    # Réseau récurrent (GRU) : FD001 seulement
+    # ======================================
+
+    if run.get("RNN") or run.get("Recherche RNN"):
+
+        if dataset == "FD001":
+
+            # Import ici : PyTorch n'est requis que si le RNN est activé
+            from main_rnn import executer_rnn
+
+            resultats += executer_rnn(
+                train, y_train, test, y_test,
+                recherche=run.get("Recherche RNN", False),
+                enregistrer=enregistrer
+            )
+
+        else:
+
+            print(f"\nRNN : FD001 seulement pour l'instant ({dataset} ignoré).")
+
+    # ======================================
     # Analyse des résultats
     # ======================================
 
@@ -231,23 +252,25 @@ def executer_dataset(
 
             print(f"\n{mesure}")
 
-            print(
-                croise.reindex(
-                    [v[0] for v in variantes]
-                ).round(2)
-            )
+            # Variantes de prétraitement, puis celles du RNN
+            ordre = [v[0] for v in variantes]
+            ordre += [v for v in croise.index if v not in ordre]
+
+            print(croise.reindex(ordre).round(2))
 
         familles = {
             "Linéaire": ["Régression linéaire", "Ridge"],
             "SVR": ["SVR"],
-            "MLP": ["MLP"]
+            "MLP": ["MLP"],
+            "RNN": ["RNN GRU"]
         }
 
         for famille, noms in familles.items():
 
+            # Le RNN a une ligne « moyenne des graines » sans prédiction unique : on l'écarte ici
             candidats = [
                 r for r in resultats
-                if r["Modèle"] in noms
+                if r["Modèle"] in noms and r.get("y_pred") is not None
             ]
 
             if candidats:

@@ -371,6 +371,19 @@ plus pénalisées. On suit le texte, comme le reste de la littérature.
 
 ## 17. Reproduire
 
+Avec le reste du projet (le RNN est une ligne de plus dans les résultats de `main.py`) :
+
+```bash
+python main.py
+```
+
+`RUN["RNN"] = True` dans `config.py` entraîne le modèle final (étape 3, environ 2 min) avec les
+hyperparamètres déjà choisis, et ajoute le RNN aux tableaux et aux figures de `main.py`.
+`RUN["Recherche RNN"] = True` refait aussi les étapes 1, 2 et 2b (environ 1 h). Le RNN n'est lancé que
+pour FD001.
+
+Expérience RNN complète et autonome (avec le tableau comparatif de la section 12) :
+
 ```bash
 python main_rnn.py
 ```

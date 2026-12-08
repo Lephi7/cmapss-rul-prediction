@@ -1,7 +1,8 @@
 """
 Réseau de neurones récurrent (RNN / LSTM / GRU) pour prédire la RUL — C-MAPSS FD001.
 
-Lancer depuis la racine du projet :   python main_rnn.py
+Lancer depuis la racine du projet :   python main_rnn.py   (expérience RNN complète, autonome)
+Le RNN est aussi lancé par main.py (RUN["RNN"] dans config.py) : modèle final + tous les résultats.
 Réglages : config_rnn.py.  Démarche détaillée et résultats : doc/rnn_demarche.md
 
 Déroulement (chaque étape peut être activée/désactivée dans config_rnn.RUN) :
@@ -197,7 +198,7 @@ def etape_3_final(train, y_train, test, y_test, features, choix):
         {"Modèle": f"RNN {choix['params']['cellule']}", "Variante": f"moyenne {n_g} graines",
          "RMSE CV": rmse_cv, **{k: resume.loc["mean", k] for k in resume.columns}},
         {"Modèle": f"RNN {choix['params']['cellule']}", "Variante": f"ensemble {n_g} graines",
-         "RMSE CV": rmse_cv, **m_ens},
+         "RMSE CV": rmse_cv, **m_ens, "y_pred": y_ens},
     ]
 
 
@@ -222,6 +223,51 @@ def comparer_equipe(train, y_train, test, y_test):
     return lignes
 
 
+def choisir_hyperparametres(train, y_train, features, recherche):
+    """Étapes 1, 2 et 2b (selon config_rnn.RUN) si recherche=True ; sinon relit le choix enregistré."""
+    choix = None
+    if recherche:
+        if cfg.RUN["Comparaison cellules"]:
+            cellule = etape_1_cellules(train, y_train, features)
+        else:
+            cellule = cfg.CELLULE_PAR_DEFAUT
+        if cfg.RUN["Recherche grille"]:
+            choix = recherche_grille(train, y_train, features, {**cfg.BASE, "cellule": cellule},
+                                     cfg.GRILLE, f"ÉTAPE 2 · Recherche en grille ({cellule})", "etape2")
+        if cfg.RUN["Recherche fine"]:
+            if choix is None:   # étape 2 déjà faite lors d'une exécution précédente
+                choix = json.loads((FIG_DIR / "etape2_choix.json").read_text(encoding="utf-8"))
+            choix = recherche_grille(train, y_train, features, choix["params"], cfg.GRILLE_FINE,
+                                     f"ÉTAPE 2b · Recherche fine autour du gagnant ({choix['params']['cellule']})",
+                                     "etape2b")
+        if choix is not None and cfg.ENREGISTRER:
+            CHOIX.write_text(json.dumps(choix, indent=2, ensure_ascii=False), encoding="utf-8")
+    if choix is None and CHOIX.exists():
+        choix = json.loads(CHOIX.read_text(encoding="utf-8"))   # choix d'une exécution précédente
+        print(f"\nChoix d'hyperparamètres relus dans {CHOIX} : {choix['params']}")
+    return choix
+
+
+def executer_rnn(train, y_train, test, y_test, *, recherche=False, enregistrer=True):
+    """Point d'entrée utilisé par main.py (RUN["RNN"] et RUN["Recherche RNN"] dans config.py).
+
+    recherche=False : modèle final seulement (étape 3), avec les hyperparamètres déjà choisis
+                      dans results/rnn/choix_hyperparametres.json (environ 2 min).
+    recherche=True  : refait aussi les étapes 1, 2 et 2b de config_rnn.RUN (environ 1 h).
+    Retourne des lignes de résultats au même format que tester_variantes (src/experiences.py),
+    pour que le RNN apparaisse dans les tableaux et les graphiques de main.py.
+    """
+    cfg.ENREGISTRER = enregistrer
+    if cfg.N_THREADS:
+        torch.set_num_threads(cfg.N_THREADS)
+    print("\n" + "=" * 70 + "\nRÉSEAU RÉCURRENT (GRU) · démarche : doc/rnn_demarche.md\n" + "=" * 70)
+    features = colonnes_mesures(train)
+    choix = choisir_hyperparametres(train, y_train, features, recherche)
+    if choix is None:
+        raise RuntimeError("Aucun choix d'hyperparamètres : lancer la recherche (RUN['Recherche RNN']).")
+    return etape_3_final(train, y_train, test, y_test, features, choix)
+
+
 def main():
     if cfg.N_THREADS:
         torch.set_num_threads(cfg.N_THREADS)
@@ -235,25 +281,8 @@ def main():
     y_train, y_test = prepare_RUL(train)
     features = colonnes_mesures(train)
 
-    choix = None
-    if cfg.RUN["Comparaison cellules"]:
-        cellule = etape_1_cellules(train, y_train, features)
-    else:
-        cellule = cfg.CELLULE_PAR_DEFAUT
-    if cfg.RUN["Recherche grille"]:
-        choix = recherche_grille(train, y_train, features, {**cfg.BASE, "cellule": cellule},
-                                 cfg.GRILLE, f"ÉTAPE 2 · Recherche en grille ({cellule})", "etape2")
-    if cfg.RUN["Recherche fine"]:
-        if choix is None:   # étape 2 déjà faite lors d'une exécution précédente
-            choix = json.loads((FIG_DIR / "etape2_choix.json").read_text(encoding="utf-8"))
-        choix = recherche_grille(train, y_train, features, choix["params"], cfg.GRILLE_FINE,
-                                 f"ÉTAPE 2b · Recherche fine autour du gagnant ({choix['params']['cellule']})",
-                                 "etape2b")
-    if choix is not None and cfg.ENREGISTRER:
-        CHOIX.write_text(json.dumps(choix, indent=2, ensure_ascii=False), encoding="utf-8")
-    if choix is None and CHOIX.exists():
-        choix = json.loads(CHOIX.read_text(encoding="utf-8"))   # choix d'une exécution précédente
-        print(f"\nChoix d'hyperparamètres relus dans {CHOIX} : {choix['params']}")
+    recherche = any(cfg.RUN[k] for k in ("Comparaison cellules", "Recherche grille", "Recherche fine"))
+    choix = choisir_hyperparametres(train, y_train, features, recherche)
 
     lignes = []
     if cfg.RUN["Modèle final"]:
@@ -264,7 +293,7 @@ def main():
         lignes = comparer_equipe(train, y_train, test, y_test) + lignes
 
     if lignes:
-        tableau = pd.DataFrame(lignes)
+        tableau = pd.DataFrame(lignes).drop(columns="y_pred", errors="ignore")
         tableau.index = tableau["Modèle"] + " | " + tableau["Variante"]
         print("\n" + "=" * 70 + "\nTABLEAU FINAL · FD001, 100 moteurs de test (erreurs en cycles)\n" + "=" * 70)
         print(tableau.drop(columns=["Modèle", "Variante"]).round(2))

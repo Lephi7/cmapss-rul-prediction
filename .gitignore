@@ -1,3 +1,7 @@
 # Fichiers temporaires Python
 __pycache__/
 *.pyc
+
+# Environnement Python local (python -m venv .venv)
+.venv/
+venv/
