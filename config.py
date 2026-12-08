@@ -26,11 +26,14 @@ PAS_VALIDATION = 4   # on garde 1 cycle sur PAS_VALIDATION pour la validation (v
 # ---------------------------------------------------------------------------
 RUN = {
     "Régression linéaire": True,
-    "Ridge":               True,
-    "Recherche SVR":       False ,   # recherche en grille des hyperparamètres du SVR (lent)
-    "Recherche fine SVR":  False,
-    "SVR":                 True,    # SVR avec les meilleurs paramètres (MODELES plus bas)
-    "MLP":                 False,
+    "Ridge": True,
+    "Recherche SVR": False,
+    "Recherche fine SVR": False,
+    "SVR": True,
+    "MLP": False,
+    "Comparaison FD001-FD002": True,
+    "Optimisation FD002": False,
+    "Validation finale FD002": False,
 }
  
 # Graphiques à afficher / enregistrer
@@ -40,36 +43,64 @@ GRAPH = {
     "predictions":   True,    # RUL prédite vs réelle du meilleur couple
     "recherche_svr": True,    # RMSE de validation selon C, gamma, epsilon
 }
-ENREGISTRER = False            # sauvegarder les figures dans results/figures
+ENREGISTRER = True            # sauvegarder les figures dans results/figures
  
 # ---------------------------------------------------------------------------
 # Variantes de prétraitement : (nom, options du prétraitement, plafond de RUL)
 # ---------------------------------------------------------------------------
-VARIANTES = [
-    ("Référence",              {},                            None),
-    ("RUL plafonnée (125)",    {},                            PLAFOND),
-    ("MinMax",                 {"scaler": "minmax"},          PLAFOND),
-    ("KBest (k=10)",           {"k": 10},                     PLAFOND),
-    ("ACP 95 %",               {"pca": 0.95},                 PLAFOND),
-    ("ACP 95 % + blanchiment", {"pca": 0.95, "whiten": True}, PLAFOND),
+
+VARIANTES_BASE = [
+    ("Référence", {}, None),
+    (f"RUL plafonnée ({PLAFOND})", {}, PLAFOND),
+    ("MinMax", {"scaler": "minmax"}, PLAFOND),
+    ("KBest (k=10)", {"k": 10}, PLAFOND),
+    ("ACP 95 %", {"pca": 0.95}, PLAFOND),
+    ("ACP 95 % + blanchiment",
+     {"pca": 0.95, "whiten": True}, PLAFOND),
 ]
 
-# Variantes supplémentaires pour les datasets
-# comportant plusieurs conditions de fonctionnement
 
-if DATASET in ("FD002", "FD004"):
-    VARIANTES += [
-        (
-            "Normalisation par condition",
-            {"par_condition": True},
-            PLAFOND
-        ),
-        (
-            "Normalisation par condition + ACP 95 %",
-            {"par_condition": True, "pca": 0.95},
-            PLAFOND
-        ),
-    ]
+def variantes_pour(dataset):
+
+    variantes = list(VARIANTES_BASE)
+
+    if dataset in ("FD002", "FD004"):
+        variantes += [
+            (
+                "Normalisation par condition",
+                {"par_condition": True},
+                PLAFOND
+            ),
+            (
+                "Normalisation par condition + ACP 95 %",
+                {"par_condition": True, "pca": 0.95},
+                PLAFOND
+            ),
+        ]
+
+    return variantes
+
+
+VARIANTES = variantes_pour(DATASET)
+
+
+# Optimisation des hyperparamètres FD002
+
+ALPHAS_FD002 = [0.1, 1, 10, 100, 1000]
+
+GRILLE_FD002 = {
+    "C": [3, 12, 48],
+    "gamma": [0.01, 0.04, 0.1],
+    "epsilon": [5, 9]
+}
+
+FINALISTES_RIDGE_FD002 = [10, 100]
+
+FINALISTES_SVR_FD002 = [
+    (12, 0.04, 9),
+    (48, 0.04, 9),
+    (48, 0.01, 9)
+]
 
 # ---------------------------------------------------------------------------
 # Modèles : (nom, fonction qui construit le pipeline, hyperparamètres)

@@ -8,14 +8,10 @@ from config import DATASET
 CAPTEUR = "sensor_2"
 MOTEURS = (1, 2, 3)
 
-FIG_DIR = (
-    Path(__file__).resolve().parents[1]
-    / "results" / "figures" / DATASET
-)
-DESTINATION_EXEMPLE = FIG_DIR / f"visualisation_{DATASET}.png"
-DESTINATION_LINEAR = FIG_DIR / f"resultats_{DATASET}.png"
+def dossier_figures(dataset):
+    return Path(__file__).resolve().parents[1] / "results" / "figures" / dataset
  
-def plot_moteurs(train, test, *, enregistrer=False):
+def plot_moteurs(train, test, *, enregistrer=False, dataset=DATASET):
     fig = plt.figure(figsize=(12, 7.5), facecolor="white")
     grid = fig.add_gridspec(2, 2, height_ratios=(1, 1.2))
     ax_train = fig.add_subplot(grid[0, 0])
@@ -29,7 +25,7 @@ def plot_moteurs(train, test, *, enregistrer=False):
         fontsize=22, fontweight="bold", color="#18243a",
     )
     fig.text(
-        0.08, 0.903, f"NASA C-MAPSS {DATASET} · Données simulées",
+        0.08, 0.903, f"NASA C-MAPSS {dataset} · Données simulées",
         fontsize=11, color="#4b5e72",
     )
  
@@ -70,13 +66,14 @@ def plot_moteurs(train, test, *, enregistrer=False):
         ax.tick_params(axis="both", labelsize=9, colors="#364960")
  
     if enregistrer:
+        DESTINATION_EXEMPLE = dossier_figures(dataset) / f"visualisation_{dataset}.png"
         DESTINATION_EXEMPLE.parent.mkdir(parents=True, exist_ok=True)
         fig.savefig(DESTINATION_EXEMPLE, dpi=160)
         print(f"Graphique enregistré dans {DESTINATION_EXEMPLE}")
  
     return fig
  
-def plot_resultats(tableau, titre="Régression linéaire", *, enregistrer=False):
+def plot_resultats(tableau, titre="Régression linéaire", *, enregistrer=False, dataset=DATASET):
     x = np.arange(len(tableau))  # une position par variante
     largeur = 0.38
  
@@ -87,7 +84,7 @@ def plot_resultats(tableau, titre="Régression linéaire", *, enregistrer=False)
         fontsize=18, fontweight="bold", color="#18243a",
     )
     fig.text(
-        0.08, 0.87, f"NASA C-MAPSS {DATASET} · Erreur sur les moteurs de test (en cycles)",
+        0.08, 0.87, f"NASA C-MAPSS {dataset} · Erreur sur les moteurs de test (en cycles)",
         fontsize=11, color="#4b5e72",
     )
  
@@ -114,13 +111,14 @@ def plot_resultats(tableau, titre="Régression linéaire", *, enregistrer=False)
             ha="right", va="bottom", fontsize=8, color="#530000")
  
     if enregistrer:
+        DESTINATION_LINEAR = dossier_figures(dataset) / f"resultats_{dataset}.png"
         DESTINATION_LINEAR.parent.mkdir(parents=True, exist_ok=True)
         fig.savefig(DESTINATION_LINEAR, dpi=160)
         print(f"Graphique enregistré dans {DESTINATION_LINEAR}")
  
     return fig
  
-def plot_predictions(y_vrai, y_pred, titre="Régression linéaire", *, enregistrer=False):
+def plot_predictions(y_vrai, y_pred, titre="Régression linéaire", *, enregistrer=False, dataset=DATASET):
     y_vrai = np.asarray(y_vrai).ravel()
     y_pred = np.asarray(y_pred).ravel()
     ordre = np.argsort(y_vrai)                     # moteurs triés par vraie RUL
@@ -131,7 +129,7 @@ def plot_predictions(y_vrai, y_pred, titre="Régression linéaire", *, enregistr
     fig.subplots_adjust(left=0.07, right=0.97, top=0.80, bottom=0.11, wspace=0.22)
     fig.text(0.07, 0.92, f"{titre} · RUL prédite vs réelle",
              fontsize=18, fontweight="bold", color="#18243a")
-    fig.text(0.07, 0.87, f"NASA C-MAPSS {DATASET} · {len(y_vrai)} moteurs de test (en cycles)",
+    fig.text(0.07, 0.87, f"NASA C-MAPSS {dataset} · {len(y_vrai)} moteurs de test (en cycles)",
              fontsize=11, color="#4b5e72")
  
     # gauche : nuage prédit vs vrai
@@ -157,6 +155,7 @@ def plot_predictions(y_vrai, y_pred, titre="Régression linéaire", *, enregistr
         ax.tick_params(labelsize=9, colors="#364960")
  
     if enregistrer:
+        FIG_DIR = dossier_figures(dataset)
         FIG_DIR.mkdir(parents=True, exist_ok=True)
 
         famille = titre.split(":")[0].strip().lower()
@@ -169,7 +168,7 @@ def plot_predictions(y_vrai, y_pred, titre="Régression linéaire", *, enregistr
 
     return fig
  
-def plot_recherche(gs, titre="SVR RBF", *, enregistrer=False):
+def plot_recherche(gs, titre="SVR RBF", *, enregistrer=False, dataset=DATASET):
     # Un panneau par hyperparamètre : RMSE de validation (GroupKFold) selon sa valeur.
     # Marche pour n'importe quel GridSearchCV (SVR, MLP, Ridge...), peu importe le nombre de paramètres.
     essais = pd.DataFrame(gs.cv_results_["params"])
@@ -186,7 +185,7 @@ def plot_recherche(gs, titre="SVR RBF", *, enregistrer=False):
     fig.subplots_adjust(left=0.08, right=0.97, top=0.76, bottom=0.14, wspace=0.12)
     fig.text(0.08, 0.92, f"{titre} · recherche des hyperparamètres",
              fontsize=18, fontweight="bold", color="#18243a")
-    fig.text(0.08, 0.86, f"NASA C-MAPSS {DATASET} · RMSE de validation (GroupKFold par moteur), "
+    fig.text(0.08, 0.86, f"NASA C-MAPSS {dataset} · RMSE de validation (GroupKFold par moteur), "
                          f"{len(essais)} combinaisons",
              fontsize=11, color="#4b5e72")
  
@@ -223,9 +222,13 @@ def plot_recherche(gs, titre="SVR RBF", *, enregistrer=False):
                   fontsize=8, color="#530000")
  
     if enregistrer:
+        FIG_DIR = dossier_figures(dataset)
         destination = FIG_DIR / f"recherche_{titre.lower().replace(' ', '_')}.png"
+
         FIG_DIR.mkdir(parents=True, exist_ok=True)
+
         fig.savefig(destination, dpi=160)
         print(f"Graphique enregistré dans {destination}")
+        
     return fig
  
