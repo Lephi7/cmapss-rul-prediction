@@ -1,113 +1,109 @@
-from itertools import product
 
-import pandas as pd
+import config
 
-from config import MODELES, PLAFOND
-from src.data import load_data, prepare_RUL
-from src.validation import valider
+from optimisation_FD002 import (
+    donnees_optimisation,
+    evaluer_grilles
+)
 
 
-# Chargement des données FD002
-train, _ = load_data("FD002")
-y_train, _ = prepare_RUL(train, "FD002")
+def confirmer_fd002(X, y, moteurs, recherche=None):
 
-features = [
-    c for c in train.columns
-    if c not in ("engine_id", "cycle")
-]
+    if recherche is None:
 
-X = train[features]
-moteurs = train["engine_id"]
+        alphas = config.FINALISTES_RIDGE_FD002
+        combinaisons = config.FINALISTES_SVR_FD002
 
-# Récupération des modèles existants
-modeles = {
-    nom: construire
-    for nom, construire, params in MODELES
-}
+    else:
 
-# Prétraitement retenu
-options = {"par_condition": True}
+        ridge, svr = recherche
 
-# Validation accélérée : un cycle sur quatre
-PAS = 4
-N_FOLDS = 5
+        # Deux meilleures valeurs de Ridge
+        alphas = ridge.head(2)["alpha"].tolist()
 
-# ==========================================
-# Confirmation avec tous les cycles
-# ==========================================
+        # Trois meilleures combinaisons du SVR
+        combinaisons = list(
+            svr.head(3)[["C", "gamma", "epsilon"]]
+            .itertuples(index=False, name=None)
+        )
 
-print("\n=== Validation complète Ridge ===")
+        # Inclure les paramètres initiaux
+        params = {
+            nom: p
+            for nom, _, p in config.MODELES
+        }
 
-for alpha in [10, 100]:
+        alphas = list(dict.fromkeys(
+            alphas + [params["Ridge"]["alpha"]]
+        ))
 
-    rmse = valider(
-        modeles["Ridge"],
-        {"alpha": alpha},
-        options,
+        p = params["SVR"]
+
+        combinaisons = list(dict.fromkeys(
+            combinaisons + [
+                (p["C"], p["gamma"], p["epsilon"])
+            ]
+        ))
+
+    print("\n=== Validation complète FD002 (pas=1) ===")
+
+    return evaluer_grilles(
         X,
-        y_train,
-        PLAFOND,
+        y,
         moteurs,
-        pas=1,
-        n_folds=5
-    )
-
-    print(
-        f"alpha = {alpha} | RMSE CV = {rmse:.6f}",
-        flush=True
+        alphas=alphas,
+        combinaisons=combinaisons,
+        pas=1
     )
 
 
-print("\n=== Validation complète SVR ===")
+def parametres_confirmes(resultats):
 
-meilleures_combinaisons = [
-    (12, 0.04, 9),
-    (48, 0.04, 9),
-    (48, 0.01, 9)
-]
+    ridge, svr = resultats
 
-resultats_finaux = []
+    alpha_initial = next(
+        p["alpha"]
+        for n, _, p in config.MODELES
+        if n == "Ridge"
+    )
 
-for C, gamma, epsilon in meilleures_combinaisons:
+    meilleur = ridge.iloc[0]
 
-    params = {
-        "kernel": "rbf",
-        "C": C,
-        "gamma": gamma,
-        "epsilon": epsilon
+    initial = ridge[
+        ridge["alpha"] == alpha_initial
+    ]
+
+    # Conserver alpha initial si le gain est négligeable
+    if (
+        not initial.empty
+        and initial.iloc[0]["RMSE CV"]
+        - meilleur["RMSE CV"] < 0.001
+    ):
+        alpha = alpha_initial
+
+    else:
+        alpha = float(meilleur["alpha"])
+
+    s = svr.iloc[0]
+
+    return {
+        "Ridge": {
+            "alpha": alpha
+        },
+        "SVR": {
+            "kernel": "rbf",
+            "C": float(s["C"]),
+            "gamma": float(s["gamma"]),
+            "epsilon": float(s["epsilon"])
+        }
     }
 
-    print(
-        f"\nC={C}, gamma={gamma}, epsilon={epsilon}",
-        flush=True
+
+if __name__ == "__main__":
+
+    ridge, svr = confirmer_fd002(
+        *donnees_optimisation()
     )
 
-    rmse = valider(
-        modeles["SVR"],
-        params,
-        options,
-        X,
-        y_train,
-        PLAFOND,
-        moteurs,
-        pas=1,
-        n_folds=5
-    )
-
-    resultats_finaux.append({
-        "C": C,
-        "gamma": gamma,
-        "epsilon": epsilon,
-        "RMSE CV": rmse
-    })
-
-    print(f"RMSE CV = {rmse:.6f}", flush=True)
-
-
-print("\n=== Classement final SVR ===")
-
-print(
-    pd.DataFrame(resultats_finaux)
-    .sort_values("RMSE CV")
-    .to_string(index=False)
-)
+    print(ridge.to_string(index=False))
+    print(svr.to_string(index=False))

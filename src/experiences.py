@@ -1,6 +1,6 @@
 import numpy as np
 
-from config import PLAFOND
+from config import PLAFOND, N_FOLDS
 from src.evaluation import evaluate
 from src.preprocessing import clip_rul
 from src.validation import valider
@@ -12,7 +12,8 @@ def tester_variantes(nom_modele, construire, params, variantes, train, features,
     for nom_variante, options, plafond in variantes:
         # validation croisee sur le TRAIN, pour choisir meilleur modele+variante
         rmse_cv = valider(construire, params, options, train[features],
-                            y_train, plafond, train['engine_id'])
+                  y_train, plafond, train['engine_id'],
+                  n_folds=N_FOLDS)
 
         # entrainement sur TRAIN, plafond avant le fit : apprend -> moteur bon = 125 
         y_fit = clip_rul(y_train, plafond) if plafond else y_train
@@ -32,7 +33,10 @@ def tester_variantes(nom_modele, construire, params, variantes, train, features,
         # RMSE zone critique : moteurs a moins de 50 cycles de la panne (securite/ critique)
         critique = y_vrai < 50  # check l'erreur pour les donnees de test avec moins de 50 cycles restant
         
-        rmse_crit = np.sqrt(np.mean((y_vrai[critique] - y_pred[critique]) ** 2))
+        rmse_crit = (
+            np.sqrt(np.mean((y_vrai[critique] - y_pred[critique]) ** 2))
+            if critique.any() else np.nan
+        )
 
         resultats.append({"Modèle": nom_modele, "Variante": nom_variante,
                           "RMSE CV": rmse_cv, "RMSE": rmse, "MAE": mae,
