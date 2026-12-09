@@ -7,6 +7,8 @@ quels modèles et leurs hyperparamètres. main.py ne contient que la logique.
 """
  
 from src.models.linear import build_linear_model, build_ridge_model
+from functools import partial
+from src.preprocessing import construire_avec_conditions
 
 # from src.models.mlp import build_mlp_model
 from src.models.svr import build_svr_model
@@ -14,6 +16,7 @@ from src.models.svr import build_svr_model
 # ---------------------------------------------------------------------------
 # Données et validation
 # ---------------------------------------------------------------------------
+DATASET = "FD001"
 PLAFOND = 125        # RUL max apprise : 125 = moteur sain, 0 = moteur en panne
 N_FOLDS = 5          # nombre de plis de la validation croisée (GroupKFold par moteur)
 PAS_VALIDATION = 4   # on garde 1 cycle sur PAS_VALIDATION pour la validation (vitesse)
@@ -23,16 +26,19 @@ PAS_VALIDATION = 4   # on garde 1 cycle sur PAS_VALIDATION pour la validation (v
 # ---------------------------------------------------------------------------
 RUN = {
     "Régression linéaire": True,
-    "Ridge":               True,
-    "Recherche SVR":       False ,   # recherche en grille des hyperparamètres du SVR (lent)
-    "Recherche fine SVR":  False,
-    "SVR":                 True,    # SVR avec les meilleurs paramètres (MODELES plus bas)
-    "MLP":                 False,
+    "Ridge": True,
+    "Recherche SVR": False,
+    "Recherche fine SVR": False,
+    "SVR": True,
+    "MLP": False,
+    "Comparaison FD001-FD002": True,
+    "Optimisation FD002": False,
+    "Validation finale FD002": False,
 }
  
 # Graphiques à afficher / enregistrer
 GRAPH = {
-    "moteurs":       False,   # cycles et capteur des 3 premiers moteurs
+    "moteurs":       True,   # cycles et capteur des 3 premiers moteurs
     "resultats":     True,    # barres RMSE / MAE de chaque couple modèle | variante
     "predictions":   True,    # RUL prédite vs réelle du meilleur couple
     "recherche_svr": True,    # RMSE de validation selon C, gamma, epsilon
@@ -42,27 +48,88 @@ ENREGISTRER = True            # sauvegarder les figures dans results/figures
 # ---------------------------------------------------------------------------
 # Variantes de prétraitement : (nom, options du prétraitement, plafond de RUL)
 # ---------------------------------------------------------------------------
-VARIANTES = [
-    ("Référence",              {},                            None),
-    ("RUL plafonnée (125)",    {},                            PLAFOND),
-    ("MinMax",                 {"scaler": "minmax"},          PLAFOND),
-    ("KBest (k=10)",           {"k": 10},                     PLAFOND),
-    ("ACP 95 %",               {"pca": 0.95},                 PLAFOND),
-    ("ACP 95 % + blanchiment", {"pca": 0.95, "whiten": True}, PLAFOND),
+
+VARIANTES_BASE = [
+    ("Référence", {}, None),
+    (f"RUL plafonnée ({PLAFOND})", {}, PLAFOND),
+    ("MinMax", {"scaler": "minmax"}, PLAFOND),
+    ("KBest (k=10)", {"k": 10}, PLAFOND),
+    ("ACP 95 %", {"pca": 0.95}, PLAFOND),
+    ("ACP 95 % + blanchiment",
+     {"pca": 0.95, "whiten": True}, PLAFOND),
 ]
- 
+
+
+def variantes_pour(dataset):
+
+    variantes = list(VARIANTES_BASE)
+
+    if dataset in ("FD002", "FD004"):
+        variantes += [
+            (
+                "Normalisation par condition",
+                {"par_condition": True},
+                PLAFOND
+            ),
+            (
+                "Normalisation par condition + ACP 95 %",
+                {"par_condition": True, "pca": 0.95},
+                PLAFOND
+            ),
+        ]
+
+    return variantes
+
+
+VARIANTES = variantes_pour(DATASET)
+
+
+# Optimisation des hyperparamètres FD002
+
+ALPHAS_FD002 = [0.1, 1, 10, 100, 1000]
+
+GRILLE_FD002 = {
+    "C": [3, 12, 48],
+    "gamma": [0.01, 0.04, 0.1],
+    "epsilon": [5, 9]
+}
+
+FINALISTES_RIDGE_FD002 = [10, 100]
+
+FINALISTES_SVR_FD002 = [
+    (12, 0.04, 9),
+    (48, 0.04, 9),
+    (48, 0.01, 9)
+]
+
 # ---------------------------------------------------------------------------
 # Modèles : (nom, fonction qui construit le pipeline, hyperparamètres)
 # Pour désactiver un modèle, mettre False dans RUN (ne pas commenter la ligne).
 # Les noms sont les mêmes que dans RUN.
 # ---------------------------------------------------------------------------
+
 MODELES = [
-    ("Régression linéaire", build_linear_model, {}),
-    ("Ridge",               build_ridge_model,  {"alpha": 10.0}),
-    ("SVR",                 build_svr_model,    {"kernel": "rbf", "C": 12, "gamma": 0.04, "epsilon": 9}), # modele SVR gagnant plus haut
-    #("MLP",                 build_mlp_model,    {"couches": (64, 32), "alpha": 1e-3}),
-]
- 
+    (
+        "Régression linéaire",
+        partial(construire_avec_conditions, build_linear_model),
+        {}
+    ),
+    (
+        "Ridge",
+        partial(construire_avec_conditions, build_ridge_model),
+        {"alpha": 10.0}
+    ),
+    (
+        "SVR",
+        partial(construire_avec_conditions, build_svr_model),
+        {
+            "kernel": "rbf",
+            "C": 12,
+            "gamma": 0.04,
+            "epsilon": 9
+        }
+    ),
+] 
 # ---------------------------------------------------------------------------
 # Grilles pour la recherche des hyperparamètres du SVR (une par noyau)
 # Après la recherche, recopier les meilleurs paramètres dans MODELES ci-dessus.
