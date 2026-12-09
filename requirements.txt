@@ -12,5 +12,6 @@ joblib
 # Lecture de config.yaml
 PyYAML
 
-# Réseaux de neurones avec PyTorch
-# torch
+# Réseaux de neurones avec PyTorch (RNN / LSTM / GRU, voir main_rnn.py)
+# Sur Windows, version CPU plus légère : python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+torch

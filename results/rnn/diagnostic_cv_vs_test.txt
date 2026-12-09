@@ -1,0 +1,4 @@
+Contrôle, RNN ensemble au dernier cycle : RMSE = 15.08 (étape 3 : 15.08)
+RNN GRU ensemble  tous les cycles de test, cible plafonnée : 12.90 ; dernier cycle : 15.08
+Ridge MinMax      tous les cycles de test, cible plafonnée : 20.82 ; dernier cycle : 21.89
+SVR ACP 95 %      tous les cycles de test, cible plafonnée : 16.93 ; dernier cycle : 18.48
