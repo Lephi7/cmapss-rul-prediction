@@ -1,0 +1,118 @@
+
+======================================================================
+ÉTAPE 1 · Comparaison des cellules récurrentes (validation croisée)
+======================================================================
+Hyperparamètres communs : {'longueur': 30, 'taille_cachee': 64, 'n_couches': 1, 'dropout': 0.2, 'lr': 0.001}
+  RNN   RMSE CV =  15.10 ± 1.19   plis = [14.48 15.33 16.91 13.29 15.48]   époques retenues = [26, 11, 14, 36, 27]   (76 s)
+  LSTM  RMSE CV =  13.67 ± 0.45   plis = [13.97 13.75 14.02 12.8  13.81]   époques retenues = [11, 11, 12, 17, 13]   (83 s)
+  GRU   RMSE CV =  13.25 ± 0.44   plis = [13.26 12.74 13.76 12.79 13.71]   époques retenues = [8, 16, 5, 4, 13]   (116 s)
+
+-> Cellule retenue pour l'étape 2 : GRU
+Graphique enregistré dans /home/claude/lephi7/cmapss-rul-prediction/results/rnn/etape1_comparaison_cellules.png
+
+======================================================================
+ÉTAPE 2 · Recherche en grille pour la cellule GRU
+======================================================================
+  [ 1/12] {'longueur': 20, 'taille_cachee': 32, 'n_couches': 1}  RMSE CV =  15.71 ± 0.39   époques = [13, 20, 17, 8, 14]   (62 s)
+  [ 2/12] {'longueur': 20, 'taille_cachee': 64, 'n_couches': 1}  RMSE CV =  15.06 ± 0.38   époques = [14, 12, 8, 11, 8]   (81 s)
+  [ 3/12] {'longueur': 30, 'taille_cachee': 32, 'n_couches': 1}  RMSE CV =  14.03 ± 0.46   époques = [9, 20, 10, 8, 12]   (78 s)
+  [ 4/12] {'longueur': 30, 'taille_cachee': 64, 'n_couches': 1}  RMSE CV =  13.25 ± 0.44   époques = [8, 16, 5, 4, 13]   (109 s)
+  [ 5/12] {'longueur': 40, 'taille_cachee': 32, 'n_couches': 1}  RMSE CV =  12.91 ± 0.23   époques = [9, 21, 10, 8, 15]   (103 s)
+  [ 6/12] {'longueur': 40, 'taille_cachee': 64, 'n_couches': 1}  RMSE CV =  12.24 ± 0.40   époques = [12, 26, 5, 6, 13]   (171 s)
+  [ 7/12] {'longueur': 20, 'taille_cachee': 32, 'n_couches': 2}  RMSE CV =  15.56 ± 0.44   époques = [9, 8, 11, 11, 15]   (113 s)
+  [ 8/12] {'longueur': 20, 'taille_cachee': 64, 'n_couches': 2}  RMSE CV =  15.26 ± 0.54   époques = [12, 12, 8, 5, 7]   (180 s)
+  [ 9/12] {'longueur': 30, 'taille_cachee': 32, 'n_couches': 2}  RMSE CV =  13.87 ± 0.70   époques = [7, 11, 8, 7, 25]   (182 s)
+  [10/12] {'longueur': 30, 'taille_cachee': 64, 'n_couches': 2}  RMSE CV =  13.25 ± 0.83   époques = [7, 8, 8, 17, 10]   (317 s)
+  [11/12] {'longueur': 40, 'taille_cachee': 32, 'n_couches': 2}  RMSE CV =  12.91 ± 0.50   époques = [6, 24, 8, 6, 30]   (298 s)
+  [12/12] {'longueur': 40, 'taille_cachee': 64, 'n_couches': 2}  RMSE CV =  12.30 ± 0.52   époques = [9, 13, 8, 5, 12]   (359 s)
+
+-> Meilleure combinaison : {'longueur': 40, 'taille_cachee': 64, 'n_couches': 1, 'dropout': 0.2, 'lr': 0.001, 'cellule': 'GRU'}
+   RMSE CV = 12.24, époques médianes = 12
+Graphique enregistré dans /home/claude/lephi7/cmapss-rul-prediction/results/rnn/etape2_recherche_grille.png
+Graphique enregistré dans /home/claude/lephi7/cmapss-rul-prediction/results/rnn/courbes_apprentissage.png
+
+======================================================================
+ÉTAPE 3 · Modèle final et évaluation sur le jeu de test
+======================================================================
+Modèle : {'longueur': 40, 'taille_cachee': 64, 'n_couches': 1, 'dropout': 0.2, 'lr': 0.001, 'cellule': 'GRU'}, 12 époques, graines [0, 1, 2, 3, 4]
+
+######################################################################
+# Exécution du 2026-12-06 13:45   étapes : Recherche fine, Modèle final, Comparer équipe
+######################################################################
+
+======================================================================
+ÉTAPE 2b · Recherche fine autour du gagnant (GRU)
+======================================================================
+Réglages fixes : {'taille_cachee': 64, 'n_couches': 1, 'lr': 0.001, 'cellule': 'GRU'}
+  [ 1/9] {'longueur': 40, 'dropout': 0.1}  RMSE CV =  12.07 ± 0.42   époques = [8, 18, 5, 6, 14]   (151 s)
+  [ 2/9] {'longueur': 40, 'dropout': 0.2}  RMSE CV =  12.24 ± 0.40   époques = [12, 26, 5, 6, 13]   (179 s)
+  [ 3/9] {'longueur': 40, 'dropout': 0.3}  RMSE CV =  12.47 ± 0.35   époques = [12, 26, 5, 7, 23]   (183 s)
+  [ 4/9] {'longueur': 50, 'dropout': 0.1}  RMSE CV =  11.55 ± 0.52   époques = [8, 18, 5, 15, 9]   (202 s)
+  [ 5/9] {'longueur': 50, 'dropout': 0.2}  RMSE CV =  11.56 ± 0.40   époques = [8, 18, 9, 6, 13]   (190 s)
+  [ 6/9] {'longueur': 50, 'dropout': 0.3}  RMSE CV =  11.79 ± 0.55   époques = [12, 10, 7, 4, 13]   (190 s)
+  [ 7/9] {'longueur': 60, 'dropout': 0.1}  RMSE CV =  11.80 ± 0.49   époques = [8, 27, 11, 7, 9]   (278 s)
+  [ 8/9] {'longueur': 60, 'dropout': 0.2}  RMSE CV =  11.61 ± 0.22   époques = [12, 27, 5, 6, 13]   (256 s)
+  [ 9/9] {'longueur': 60, 'dropout': 0.3}  RMSE CV =  11.62 ± 0.54   époques = [12, 15, 11, 7, 13]   (241 s)
+
+-> Meilleure combinaison : {'longueur': 50, 'taille_cachee': 64, 'n_couches': 1, 'dropout': 0.1, 'lr': 0.001, 'cellule': 'GRU'}
+   RMSE CV = 11.55, époques médianes = 9
+Graphique enregistré dans /home/claude/lephi7/cmapss-rul-prediction/results/rnn/etape2b_recherche_grille.png
+Graphique enregistré dans /home/claude/lephi7/cmapss-rul-prediction/results/rnn/etape2b_courbes_apprentissage.png
+
+======================================================================
+ÉTAPE 3 · Modèle final et évaluation sur le jeu de test
+======================================================================
+Modèle : {'longueur': 50, 'taille_cachee': 64, 'n_couches': 1, 'dropout': 0.1, 'lr': 0.001, 'cellule': 'GRU'}, 9 époques, graines [0, 1, 2, 3, 4]
+  graine 0 : RMSE = 15.91, MAE = 11.67, RMSE plafonnée = 14.17, RMSE critique = 4.19, Score NASA = 324.78   (21 s)
+  graine 1 : RMSE = 16.28, MAE = 11.71, RMSE plafonnée = 14.61, RMSE critique = 3.93, Score NASA = 331.68   (24 s)
+  graine 2 : RMSE = 14.41, MAE = 10.70, RMSE plafonnée = 13.31, RMSE critique = 3.91, Score NASA = 376.66   (23 s)
+  graine 3 : RMSE = 15.91, MAE = 11.56, RMSE plafonnée = 14.36, RMSE critique = 4.09, Score NASA = 328.52   (23 s)
+  graine 4 : RMSE = 14.54, MAE = 10.79, RMSE plafonnée = 13.11, RMSE critique = 3.70, Score NASA = 323.46   (24 s)
+
+Moyenne ± écart-type sur les graines (résultat principal) :
+       RMSE    MAE  RMSE plafonnée  RMSE critique  Score NASA
+mean  15.41  11.29           13.91           3.96      337.02
+std    0.87   0.50            0.66           0.19       22.39
+Ensemble (moyenne des prédictions des 5 graines) : RMSE = 15.08, MAE = 11.05, RMSE plafonnée = 13.54, RMSE critique = 3.69, Score NASA = 310.86
+Graphique enregistré dans /home/claude/lephi7/cmapss-rul-prediction/results/rnn/predictions_test.png
+Graphique enregistré dans /home/claude/lephi7/cmapss-rul-prediction/results/rnn/trajectoires_test.png
+
+======================================================================
+COMPARAISON · méthodes de l'équipe (code de main.py)
+======================================================================
+
+=== Régression linéaire ===
+Régression linéaire | Référence : RMSE = 31.95, MAE = 25.54
+Régression linéaire | RUL plafonnée (125) : RMSE = 21.90, MAE = 17.61
+Régression linéaire | MinMax : RMSE = 21.90, MAE = 17.61
+Régression linéaire | KBest (k=10) : RMSE = 22.87, MAE = 18.49
+Régression linéaire | ACP 95 % : RMSE = 21.92, MAE = 17.65
+Régression linéaire | ACP 95 % + blanchiment : RMSE = 21.92, MAE = 17.65
+
+=== Ridge ===
+Ridge | Référence : RMSE = 31.95, MAE = 25.54
+Ridge | RUL plafonnée (125) : RMSE = 21.90, MAE = 17.61
+Ridge | MinMax : RMSE = 21.89, MAE = 17.59
+Ridge | KBest (k=10) : RMSE = 22.87, MAE = 18.49
+Ridge | ACP 95 % : RMSE = 21.92, MAE = 17.65
+Ridge | ACP 95 % + blanchiment : RMSE = 21.93, MAE = 17.65
+
+=== SVR ===
+SVR | Référence : RMSE = 27.95, MAE = 20.03
+SVR | RUL plafonnée (125) : RMSE = 18.53, MAE = 13.25
+SVR | MinMax : RMSE = 21.03, MAE = 16.55
+SVR | KBest (k=10) : RMSE = 21.18, MAE = 15.65
+SVR | ACP 95 % : RMSE = 18.48, MAE = 13.15
+SVR | ACP 95 % + blanchiment : RMSE = 19.47, MAE = 14.86
+
+======================================================================
+TABLEAU FINAL · FD001, 100 moteurs de test (erreurs en cycles)
+======================================================================
+                              RMSE CV   RMSE    MAE  RMSE plafonnée  RMSE critique  Score NASA
+Ridge | MinMax                  21.66  21.89  17.59           20.80          23.97     1294.82
+SVR | ACP 95 %                  18.54  18.48  13.15           17.67          15.14     1166.41
+RNN GRU | moyenne 5 graines     11.55  15.41  11.29           13.91           3.96      337.02
+RNN GRU | ensemble 5 graines    11.55  15.08  11.05           13.54           3.69      310.86
+Graphique enregistré dans /home/claude/lephi7/cmapss-rul-prediction/results/rnn/comparaison_methodes.png
+
+Durée totale : 38.3 min

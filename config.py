@@ -31,6 +31,8 @@ RUN = {
     "Recherche fine SVR": False,
     "SVR": True,
     "MLP": False,
+    "RNN": True,             # réseau récurrent GRU (FD001) : modèle final, hyperparamètres de results/rnn/ (~2 min)
+    "Recherche RNN": False,  # refait la recherche du RNN : étapes 1, 2 et 2b de config_rnn.py (lent, ~1 h)
     "Comparaison FD001-FD002": True,
     "Optimisation FD002": False,
     "Validation finale FD002": False,

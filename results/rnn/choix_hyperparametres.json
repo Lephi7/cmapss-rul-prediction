@@ -1,0 +1,20 @@
+{
+  "params": {
+    "longueur": 50,
+    "taille_cachee": 64,
+    "n_couches": 1,
+    "dropout": 0.1,
+    "lr": 0.001,
+    "cellule": "GRU"
+  },
+  "rmse_cv": 11.551149368286133,
+  "ecart_type_plis": 0.5225070714950562,
+  "epoques_plis": [
+    8,
+    18,
+    5,
+    15,
+    9
+  ],
+  "epoques_finales": 9
+}

@@ -71,3 +71,41 @@ python -m pip install -r requirements.txt
 - analyse stat ?
 - MLP = reseau neurone decomment les truc dans config pour plug and play si local
 - Faire TD002 ? Juste un dataset plus difficile
+
+## Réseau récurrent (RNN / LSTM / GRU) — `main_rnn.py`
+
+Démarche complète, justification des choix et résultats : [doc/rnn_demarche.md](doc/rnn_demarche.md)
+
+```bash
+python main.py              # le RNN est inclus : RUN["RNN"] = True dans config.py (FD001, ~2 min de plus)
+python main_rnn.py          # expérience RNN complète et autonome (~70 min sur un CPU à 2 coeurs, voir config_rnn.py)
+```
+
+Dans `main.py`, le RNN ajoute ses lignes (« RNN GRU ») aux tableaux de métriques, à la figure « Tous les modèles » et aux graphiques RUL prédite vs réelle (`results/figures/FD001/predictions_rnn.png`). Il utilise les hyperparamètres déjà choisis (`results/rnn/choix_hyperparametres.json`) ; `RUN["Recherche RNN"] = True` refait toute la recherche (lent). PyTorch n'est nécessaire que si le RNN est activé.
+
+Résultat sur les 100 moteurs de test (détails et analyse dans la démarche) :
+
+| Méthode | RMSE CV | RMSE test | RMSE plafonnée | RMSE critique |
+|---|---|---|---|---|
+| Ridge, MinMax | 21,66 | 21,89 | 20,80 | 23,97 |
+| SVR RBF, ACP 95 % | 18,54 | 18,48 | 17,67 | 15,14 |
+| RNN GRU (W = 50), moyenne 5 graines | 11,55 | 15,41 ± 0,87 | 13,91 | 3,96 |
+
+- Réglages : [config_rnn.py](config_rnn.py) (étapes à lancer, hyperparamètres, grille). Le plafond de RUL (125) et le nombre de plis (5) viennent de `config.py`, comme pour les autres méthodes.
+- Code : `src/sequences.py` (fenêtres de cycles), `src/models/rnn.py` (réseau + entraînement PyTorch), `src/experiences_rnn.py` (validation croisée, métriques), `src/plot_rnn.py` (figures).
+- Sorties : `results/rnn/` (figures, tableaux CSV, `journal_execution.txt` = tout ce qui s'affiche dans la console).
+- `diagnostic_rnn.py` : explique l'écart entre RMSE CV et RMSE test (section 13 de la démarche).
+- Réutilise le code de l'équipe : `load_data`, `prepare_RUL`, `build_preprocessor`, `clip_rul`, `tester_variantes`, `plot_predictions`, `plot_resultats`.
+
+Étapes :
+1. RNN simple vs LSTM vs GRU (validation croisée GroupKFold par moteur, mêmes hyperparamètres)
+2. Recherche en grille des hyperparamètres de la meilleure cellule (longueur de fenêtre, taille cachée, nombre de couches)
+   puis recherche fine autour du gagnant (longueur de fenêtre, dropout)
+3. Modèle final entraîné sur les 100 moteurs (5 graines), évalué une seule fois sur le test
+4. Tableau comparatif avec la régression linéaire / Ridge / SVR (relancés avec le code de `main.py`)
+
+![Comparaison des méthodes](results/rnn/comparaison_methodes.png)
+
+![Prédictions RNN](results/rnn/predictions_test.png)
+
+![Trajectoires RNN](results/rnn/trajectoires_test.png)
